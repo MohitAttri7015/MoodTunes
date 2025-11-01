@@ -1,0 +1,42 @@
+label{
+    display: block;
+    font-size: 0.6rem;
+    margin-left: 0.8rem;
+    color: #58647C;
+    margin-bottom: 2px;
+}
+
+
+
+input{
+    border-bottom: 2px solid #58647cb7;
+    font-size: 0.8rem;
+    margin-bottom: 1rem;
+    color: #58647C;
+    font-weight: 600;
+}
+
+button{
+    background-color: white;
+    width: fit-content;
+    margin: 30px auto;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(0,0,0,0.09);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #58647C;
+    padding: 10px 30px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+
+
+@media (max-width: 400px) {
+    .otp-inp{
+        width: 35px !important;
+        height: 40px !important;
+    }
+}
