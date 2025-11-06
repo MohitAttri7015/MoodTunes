@@ -45,6 +45,7 @@ const HeadModel = React.memo(() => {
 
 
 
+
 const Home = () => {
   const navigate = useNavigate();
 
@@ -100,6 +101,7 @@ const Home = () => {
           const exp = detections.expressions;
           const maxEmotion = Object.keys(exp).reduce((a, b) => (exp[a] > exp[b] ? a : b));
           setEmotion(maxEmotion);
+          sessionStorage.setItem("mood", JSON.stringify({ mood: maxEmotion }));
           resolve(maxEmotion);
         }
       }, 100);

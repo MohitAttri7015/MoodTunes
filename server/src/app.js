@@ -10,7 +10,7 @@ const path = require('path');
 const jwt = require('jsonwebtoken');
 const userModel = require('./models/user.model');
 const session = require('express-session');
-
+const axios = require("axios");
 
 
 
@@ -20,6 +20,85 @@ app.use(cors({
   credentials: true
 }));
 
+
+
+app.get("/api/music", async (req, res) => {
+  const API_KEY = "523532";
+  const mood = req.query.mood?.toLowerCase() || "neutral";
+  console.log("Mood received:", req.query.mood);
+
+
+  // Opposite mood mapping — what to play depending on mood
+  const oppositeMoods = {
+    sad: ["happy", "party", "dance", "pop"],
+    angry: ["calm", "acoustic", "chill"],
+    fearful: ["inspirational", "hopeful", "ambient"],
+    disgusted: ["romantic", "soft", "love"],
+    happy: ["chill", "acoustic", "indie"],
+    neutral: ["pop", "indie", "electronic"]
+  };
+
+
+  const genreArtists = {
+    pop: ["Ed Sheeran", "Taylor Swift", "Ariana Grande"],
+    indie: ["Coldplay", "Imagine Dragons", "Lana Del Rey"],
+    electronic: ["Daft Punk", "Calvin Harris", "Zedd"],
+    happy: ["Pharrell Williams", "Katy Perry", "Bruno Mars"],
+    calm: ["Adele", "Norah Jones", "Sam Smith"],
+    chill: ["Shawn Mendes", "Lauv", "Billie Eilish"]
+  };
+
+
+  // Pick opposite genres for the mood
+  const genres = oppositeMoods[mood] || ["pop"];
+  const randomGenre = genres[Math.floor(Math.random() * genres.length)];
+  const artistList = genreArtists[randomGenre] || ["Coldplay"];
+  const randomArtist = artistList[Math.floor(Math.random() * artistList.length)];
+
+  try {
+
+
+    const response = await axios.get(
+      `https://theaudiodb.com/api/v1/json/${API_KEY}/searchtrack.php?s=${encodeURIComponent(randomArtist)}`
+    );
+
+
+    const allSongs = response.data?.track || [];
+
+    // Proper empty check
+    if (!allSongs.length) return res.json({ songs: [] });
+
+    // Keep only valid songs with mood & cover
+    const songsWithMood = allSongs.filter(song =>
+      song.strTrack &&
+      song.strArtist &&
+      song.strTrackThumb &&
+      song.strMood &&
+      song.strMood.trim() !== ""
+    );
+
+    // Shuffle the results so we get new ones every time
+    const shuffled = songsWithMood.sort(() => Math.random() - 0.5);
+
+    // Limit to 10 results
+    const songs = shuffled.slice(0, 10).map(song => ({
+      name: song.strTrack,
+      artist: song.strArtist,
+      album: song.strAlbum,
+      mood: song.strMood || randomGenre,
+      genre: song.strGenre,
+      description: song.strDescriptionEN,
+      year: song.intYearReleased,
+      cover: song.strTrackThumb,
+      Duration: song.intDuration
+    }));
+
+    res.json({ songs });
+  } catch (err) {
+    console.error("Error fetching songs:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 
 
 app.use(express.static(path.join(__dirname, "dist")));

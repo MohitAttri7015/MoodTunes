@@ -1,13 +1,52 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { RiNeteaseCloudMusicLine } from "react-icons/ri";
 import { TfiControlBackward } from "react-icons/tfi";
 import { IoMdLogOut } from "react-icons/io";
 import { IoPlay } from "react-icons/io5";
+import axios from 'axios';
 import '../styles/index.css'
 
-const Music = () => {
 
-  const arr = [1, 2, 3, 4, 5];
+const API_BASE = import.meta.env.VITE_API_URL;
+
+
+const handleLogout = async () => {
+  try {
+    const res = await axios.get(`${API_BASE}/api/auth/logout`, { withCredentials: true });
+    sessionStorage.removeItem("mood");
+    window.location.href = '/';
+  } catch (err) {
+    console.error("Logout failed:", err.message);
+  }
+};
+
+
+const Music = () => {
+  const [tracks, setTracks] = useState([]);
+
+  useEffect(() => {
+    async function fetchData() {
+      const moodData = JSON.parse(sessionStorage.getItem("mood"));
+      const mood = moodData?.mood || "neutral";
+      const res = await axios.get(`${API_BASE}/api/music?mood=${mood}`);
+      const data = await res.data;
+      console.log(data);
+      setTracks(data.songs || []);
+    }
+    fetchData();
+  }, []);
+
+
+  const formatDuration = (ms) => {
+    if (!ms) return "0:00";
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+
+
 
   return (
     <>
@@ -16,8 +55,11 @@ const Music = () => {
           <RiNeteaseCloudMusicLine className='text-white text-[25px]' />
           <h3 className='text-white'>MOOD<span className='text-[#898D8F]!'>TUNES</span></h3>
           <div className='flex gap-[10px]'>
-            <TfiControlBackward />
-            <IoMdLogOut />
+            <TfiControlBackward onClick={() => {
+              window.location = '/home';
+                sessionStorage.removeItem("mood");
+            }} />
+            <IoMdLogOut onClick={handleLogout} />
           </div>
         </div>
         <div className='w-full h-screen px-12 flex items-center justify-between relative'>
@@ -41,22 +83,22 @@ const Music = () => {
             </div>
 
             <div className='flex flex-col gap-6 w-[400px] h-[350px]  overflow-y-scroll  scrollbar-hide'>
-              {arr.map((idx) => {
+              {tracks.map((t, idx) => {
                 return (
                   <div key={idx} className='flex  justify-between items-center w-full cursor-pointer px-6 py-2'>
                     <div className='flex items-center gap-3'>
-                      <span className='text-[#eee]'>0{idx+0}</span>
-                      <img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?_gl=1*10i1w8p*_ga*MTczODgzMzc3OC4xNzU4ODg3NjA0*_ga_8JE65Q40S6*czE3NjE5MDMxMTIkbzIkZzEkdDE3NjE5MDMxMjckajQ1JGwwJGgw"
+                      <span className='text-[#eee]'>{idx + 1 < 10 ? `0${idx + 1}` : idx + 1}</span>
+                      <img src={t.cover || "https://via.placeholder.com/50"}
                         className='w-[50px] h-[50px] object-cover rounded-xl'
                         alt="singer img"
                       />
                       <IoPlay className='text-[#555]' />
                       <div>
-                        <h3 className='text-[#eee] text-[15px]'>Song Name</h3>
-                        <h5 className='text-[#555] text-[9px] font-bold'>Singer</h5>
+                        <h3 className='text-[#eee] text-[15px]'>{t.name}</h3>
+                        <h5 className='text-[#555] text-[9px] font-bold'>{t.artist}</h5>
                       </div>
                     </div>
-                    <span className='text-[#555] font-bold'>2:45</span>
+                    <span className='text-[#555] font-bold'>{formatDuration(t.Duration)}</span>
                   </div>
                 )
               })}
